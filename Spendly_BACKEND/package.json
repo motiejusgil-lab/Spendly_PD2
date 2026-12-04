@@ -1,0 +1,12 @@
+{
+  "name": "spendly",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Spendly PD2 pajamų ir išlaidų backend",
+  "scripts": {
+    "db:init": "node database/init.js",
+    "db:seed": "node database/seed.js",
+    "db:demo": "node database/demo.js"
+  }
+}
