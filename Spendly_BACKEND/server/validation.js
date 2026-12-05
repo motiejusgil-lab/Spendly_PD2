@@ -33,6 +33,14 @@ export function text(value, field, min, max, trim = true) {
   return result;
 }
 
+export function email(value) {
+  const address = text(value, 'email', 3, 254).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+    throw invalid({ email: 'Netinkamas el. paštas.' });
+  }
+  return address;
+}
+
 export function id(value, field = 'id') {
   if (!['string', 'number'].includes(typeof value) || !/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(Number(value))) {
     throw invalid({ [field]: 'Tikimasi teigiamo sveikojo skaičiaus.' });

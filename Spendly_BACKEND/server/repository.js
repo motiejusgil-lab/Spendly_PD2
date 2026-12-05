@@ -2,6 +2,10 @@
 import { missing, invalid } from './errors.js';
 import { id, transactionInput } from './validation.js';
 
+export function uniqueViolation(error) {
+  return error.code === 'ERR_SQLITE_ERROR' && error.message.includes('UNIQUE constraint failed');
+}
+
 
 const joins = `FROM transactions t
   JOIN categories c ON c.id = t.category_id
