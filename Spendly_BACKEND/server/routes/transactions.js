@@ -11,7 +11,7 @@ export function transactionsRouter(db) {
   const router = Router();
 
   router.get('/', (req, res) => {
-    res.json({ data: listTransactions(db, req.user) });
+    res.json({ data: listTransactions(db, req.user, req.query) });
   });
 
   router.post('/', (req, res) => {

@@ -89,3 +89,47 @@ export function transactionInput(body, partial = false) {
 }
 
 
+export function categoryInput(body) {
+  objectBody(body, ['name', 'type']);
+  return {
+    name: text(body.name, 'name', 2, 60),
+    type: choice(body.type, 'type', types),
+  };
+}
+
+export function transactionFilters(query, user) {
+  objectBody(query, ['q', 'categoryId', 'type', 'from', 'to'], []);
+  const conditions = [];
+  const params = [];
+  if (user.role !== 'admin') {
+    conditions.push('t.owner_id = ?');
+    params.push(user.id);
+  }
+  if (query.q !== undefined) {
+    const search = text(query.q, 'q', 0, 120);
+    conditions.push(
+      "instr(fold_text(t.title || ' ' || t.description || ' ' || c.name), fold_text(?)) > 0",
+    );
+    params.push(search);
+  }
+  if (query.categoryId !== undefined) {
+    conditions.push('c.id = ?');
+    params.push(id(query.categoryId, 'categoryId'));
+  }
+  if (query.type !== undefined) {
+    conditions.push('t.type = ?');
+    params.push(choice(query.type, 'type', types));
+  }
+  if (query.from !== undefined) {
+    conditions.push('t.date >= ?');
+    params.push(calendarDate(query.from, 'from'));
+  }
+  if (query.to !== undefined) {
+    conditions.push('t.date <= ?');
+    params.push(calendarDate(query.to, 'to'));
+  }
+  if (query.from && query.to && query.from > query.to) {
+    throw invalid({ to: 'Pabaiga negali būti ankstesnė už pradžią.' });
+  }
+  return { where: conditions.length ? 'WHERE ' + conditions.join(' AND ') : '', params };
+}

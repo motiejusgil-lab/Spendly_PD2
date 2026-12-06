@@ -6,6 +6,7 @@ import { HttpError, errorHandler } from './errors.js';
 import { authRouter } from './routes/auth.js';
 import { categoriesRouter } from './routes/categories.js';
 import { transactionsRouter } from './routes/transactions.js';
+import { reportsRouter } from './routes/reports.js';
 
 export function createApp(config, logger = console) {
   const db = openDatabase(config.dbPath);
@@ -29,6 +30,7 @@ export function createApp(config, logger = console) {
   app.use('/api', requireUser);
   app.use('/api/categories', categoriesRouter(db));
   app.use('/api/transactions', transactionsRouter(db));
+  app.use('/api/reports', reportsRouter(db));
   app.use('/api', (req, res, next) =>
     next(new HttpError(404, 'NOT_FOUND', 'API adresas nerastas.')),
   );

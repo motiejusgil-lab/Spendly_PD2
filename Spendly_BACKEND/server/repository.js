@@ -1,6 +1,6 @@
 
-import { missing, invalid } from './errors.js';
-import { id, transactionInput } from './validation.js';
+import { HttpError, missing, invalid } from './errors.js';
+import { id, categoryInput, transactionInput, transactionFilters } from './validation.js';
 
 export function uniqueViolation(error) {
   return error.code === 'ERR_SQLITE_ERROR' && error.message.includes('UNIQUE constraint failed');
@@ -37,12 +37,76 @@ export function listCategories(db) {
 }
 
 
-export function listTransactions(db, user) {
-  if (user.role === 'admin') {
-    return db.prepare(`SELECT ${columns} ${joins} ORDER BY t.date DESC, t.id DESC`).all();
+export function listTransactions(db, user, query = {}) {
+  const { where, params } = transactionFilters(query, user);
+  return db
+    .prepare(`SELECT ${columns} ${joins} ${where} ORDER BY t.date DESC, t.id DESC`)
+    .all(...params);
+}
+
+export function summary(db, user, query = {}) {
+  const rows = listTransactions(db, user, query);
+  let incomeCents = 0;
+  let expenseCents = 0;
+  for (const row of rows) {
+    if (row.type === 'income') {
+      incomeCents += row.amountCents;
+    } else {
+      expenseCents += row.amountCents;
+    }
   }
-  return db.prepare(`SELECT ${columns} ${joins} WHERE t.owner_id = ? ORDER BY t.date DESC, t.id DESC`)
-    .all(user.id);
+  return { incomeCents, expenseCents, balanceCents: incomeCents - expenseCents, count: rows.length };
+}
+
+function getCategory(db, categoryId) {
+  const row = db.prepare('SELECT id, name, type FROM categories WHERE id = ?').get(id(categoryId));
+  if (!row) throw missing();
+  return row;
+}
+
+function ensureCategoryUnused(db, categoryId) {
+  if (db.prepare('SELECT 1 FROM transactions WHERE category_id = ? LIMIT 1').get(categoryId)) {
+    throw new HttpError(409, 'CATEGORY_IN_USE', 'Kategorija naudojama operacijose.');
+  }
+}
+
+function saveCategory(operation) {
+  try {
+    return operation();
+  } catch (error) {
+    if (uniqueViolation(error)) {
+      throw new HttpError(409, 'CATEGORY_EXISTS', 'Tokia šio tipo kategorija jau yra.', {
+        name: 'Pavadinimas jau naudojamas.',
+      });
+    }
+    throw error;
+  }
+}
+
+export function createCategory(db, body) {
+  const value = categoryInput(body);
+  const result = saveCategory(() =>
+    db.prepare('INSERT INTO categories(name, type) VALUES(?, ?)').run(value.name, value.type),
+  );
+  return { id: Number(result.lastInsertRowid), ...value };
+}
+
+export function updateCategory(db, categoryId, body) {
+  const row = getCategory(db, categoryId);
+  const value = categoryInput(body);
+  if (value.type !== row.type) ensureCategoryUnused(db, row.id);
+  saveCategory(() =>
+    db
+      .prepare('UPDATE categories SET name = ?, type = ? WHERE id = ?')
+      .run(value.name, value.type, row.id),
+  );
+  return { id: row.id, ...value };
+}
+
+export function deleteCategory(db, categoryId) {
+  const row = getCategory(db, categoryId);
+  ensureCategoryUnused(db, row.id);
+  db.prepare('DELETE FROM categories WHERE id = ?').run(row.id);
 }
 
 export function createTransaction(db, body, user) {
