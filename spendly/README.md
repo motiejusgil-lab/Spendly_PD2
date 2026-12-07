@@ -73,4 +73,4 @@ Programa skirta vietiniam paleidimui. Sesijos saugomos serverio atmintyje, todė
 
 ## DI naudojimas
 
-Rengiant projektą naudotos OpenAI Codex ir ChatGPT priemonės. Codex naudotas backend kodui generuoti ir taisyti, derinti su frontend, aiškinti sprendimus, kurti ir vykdyti testus. ChatGPT pagalba naudota rengiant frontend. DI taip pat naudotas ataskaitos teksto juodraščiui, diagramoms ir kalbos redagavimui. Už galutinį kodą, tekstą ir jų paaiškinimą atsako darbo autoriai. Naudotų modelių versijos, datos ir užklausų bei atsakymų žurnalas pateikiami atskirai.
+Projekto metu buvo naudojamas "ChatGPT" kodo klaidų tvarkymui ir frontend su backend sujungimui.
